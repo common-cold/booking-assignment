@@ -1,0 +1,105 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  customer
+  owner
+}
+
+enum BookingStatus {
+  confirmed
+  cancelled
+}
+
+model User {
+  id            String     @id  @default(uuid()) 
+  email         String     @unique
+  name          String
+  password      String
+  role          Role
+  phone         String?
+  created_at    DateTime   @default(now())
+  hotels        Hotel[] 
+  bookings      Booking[]
+  reviews       Review[]
+}
+
+model Hotel {
+  id            String     @id  @default(uuid()) 
+  owner_id      String     
+  owner         User       @relation(fields: [owner_id], references: [id])
+  name          String
+  description   String?
+  city          String
+  country       String
+  amenities     Json[]     @default([])
+  rating        Float      @default(0.0)   
+  created_at    DateTime   @default(now()) 
+  rooms         Room[]
+  bookings      Booking[]
+  reviews       Review[]
+}
+
+model Room {
+  id                    String     @id  @default(uuid()) 
+  hotel_id              String
+  hotel                 Hotel      @relation(fields: [hotel_id], references: [id])
+  room_number           Int
+  room_type             String
+  price_per_night       Decimal
+  max_occupancy         Int
+  created_at            DateTime   @default(now())
+  bookings      Booking[]
+  
+
+  @@unique([hotel_id, room_number])
+}
+
+model Booking {
+  id                        String     @id  @default(uuid()) 
+  user_id                   String
+  user                      User       @relation(fields: [user_id], references: [id])
+  room_id                   String
+  room                      Room       @relation(fields: [room_id], references: [id])
+  hotel_id                  String
+  hotel                     Hotel       @relation(fields: [hotel_id], references: [id])
+  check_in_date             DateTime
+  check_out_date            DateTime
+  guests                    Int
+  total_price               Decimal
+  status                    BookingStatus @default(confirmed)
+  booking_date              DateTime      @default(now())
+  cancelled_at              DateTime
+  reviews                   Review[]
+}
+
+
+model Review {
+  id                        String     @id  @default(uuid()) 
+  user_id                   String
+  user                      User       @relation(fields: [user_id], references: [id])
+  hotel_id                  String
+  hotel                     Hotel       @relation(fields: [hotel_id], references: [id])
+  booking_id                String
+  booking                   Booking       @relation(fields: [booking_id], references: [id])
+  check_in_date             DateTime
+  check_out_date            DateTime
+  guests                    Int
+  total_price               Decimal
+  status                    BookingStatus @default(confirmed)
+  booking_date              DateTime      @default(now())
+  cancelled_at              DateTime
+}
+
